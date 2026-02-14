@@ -1,0 +1,349 @@
+npx create-next-app@latest floral-memory --app --tailwind --eslint
+cd floral-memory
+npm install framer-motion html2canvas
+floral-memory/
+│ package.json
+│ tailwind.config.js
+│ postcss.config.js
+│ next.config.js
+│
+├── app/
+│   ├── layout.js
+│   ├── page.js
+│   ├── globals.css
+│   ├── build/page.js
+│   ├── card/page.js
+│   └── music/page.js
+│
+├── components/
+│   ├── FlowerLibrary.js
+│   ├── BouquetGenerator.js
+│   ├── Envelope.js
+│   └── Gramophone.js
+│
+└── lib/
+    ├── musicDetect.js
+    └── exportPNG.js
+floral-memory/
+│ package.json
+│ tailwind.config.js
+│ postcss.config.js
+│ next.config.js
+│
+├── app/
+│   ├── layout.js
+│   ├── page.js
+│   ├── globals.css
+│   ├── build/page.js
+│   ├── card/page.js
+│   └── music/page.js
+│
+├── components/
+│   ├── FlowerLibrary.js
+│   ├── BouquetGenerator.js
+│   ├── Envelope.js
+│   └── Gramophone.js
+│
+└── lib/
+    ├── musicDetect.js
+    └── exportPNG.js
+npm install
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: serif;
+}
+export const metadata = {
+  title: "Floral Memory Capsule"
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body className="bg-[#fdf6f8] text-[#4a3f42] min-h-screen">
+        {children}
+      </body>
+    </html>
+  );
+}
+import Link from "next/link";
+
+export default function Home() {
+  return (
+    <main className="flex flex-col items-center justify-center min-h-screen gap-8">
+      <h1 className="text-4xl">Floral Memory Capsule</h1>
+      <Link href="/build" className="px-6 py-3 bg-[#e8cfd4] rounded-2xl">
+        Create Your Bouquet
+      </Link>
+    </main>
+  );
+}
+"use client";
+import { motion } from "framer-motion";
+
+const colors = [
+  "#d88aa1","#f6c1c7","#ffcc66","#f9a8d4","#c084fc",
+  "#fda4af","#fcd34d","#a7f3d0","#fbcfe8","#ddd6fe",
+  "#fca5a5","#fdba74","#86efac","#93c5fd","#f5d0fe"
+];
+
+export const flowerTypes = colors.map((c, i) => ({
+  id: `flower${i}`,
+  color: c
+}));
+
+export function Flower({ color, style }) {
+  return (
+    <motion.svg
+      width="120"
+      height="200"
+      viewBox="0 0 120 200"
+      style={style}
+      animate={{ rotate: [0, 1, -1, 0] }}
+      transition={{ repeat: Infinity, duration: 6 }}
+    >
+      <circle cx="60" cy="50" r="30" fill={color} />
+      <rect x="58" y="80" width="4" height="100" fill="#6b8e23" />
+    </motion.svg>
+  );
+}
+"use client";
+import { useState, useEffect } from "react";
+import { Flower, flowerTypes } from "./FlowerLibrary";
+
+export default function BouquetGenerator() {
+  const [selected, setSelected] = useState([]);
+  const [layout, setLayout] = useState([]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("bouquetDesign");
+    if (saved) setLayout(JSON.parse(saved));
+  }, []);
+
+  const toggleFlower = (id) => {
+    setSelected(prev =>
+      prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]
+    );
+  };
+
+  const generate = () => {
+    if (selected.length === 0) return;
+
+    const radius = 120;
+    const angleStep = 140 / selected.length;
+
+    const result = selected.map((id, i) => {
+      const angle = -70 + i * angleStep;
+      const flower = flowerTypes.find(f => f.id === id);
+
+      return {
+        id,
+        x: radius * Math.sin((angle * Math.PI) / 180),
+        y: radius * Math.cos((angle * Math.PI) / 180),
+        rotation: angle / 5,
+        color: flower.color
+      };
+    });
+
+    setLayout(result);
+    localStorage.setItem("bouquetDesign", JSON.stringify(result));
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-8">
+      <div className="grid grid-cols-5 gap-3">
+        {flowerTypes.map(f => (
+          <button
+            key={f.id}
+            onClick={() => toggleFlower(f.id)}
+            className={`w-12 h-12 rounded-xl ${
+              selected.includes(f.id)
+                ? "bg-[#e8cfd4]"
+                : "bg-white border"
+            }`}
+          />
+        ))}
+      </div>
+
+      <div className="relative w-[400px] h-[400px] bg-[#f8e8ee] rounded-2xl shadow-lg">
+        {layout.map((f, i) => (
+          <Flower
+            key={i}
+            color={f.color}
+            style={{
+              position: "absolute",
+              left: `calc(50% + ${f.x}px)`,
+              bottom: `${f.y}px`,
+              transform: `rotate(${f.rotation}deg)`
+            }}
+          />
+        ))}
+
+        <div className="absolute bottom-0 w-full h-32 bg-[#e8cfd4] rounded-b-2xl" />
+      </div>
+
+      <button
+        onClick={generate}
+        className="px-6 py-3 bg-[#e8cfd4] rounded-2xl"
+      >
+        Generate Bouquet
+      </button>
+    </div>
+  );
+}
+import BouquetGenerator from "@/components/BouquetGenerator";
+import Link from "next/link";
+
+export default function BuildPage() {
+  return (
+    <main className="flex flex-col items-center gap-10 p-10">
+      <h2 className="text-3xl">Select Flowers</h2>
+      <BouquetGenerator />
+      <Link href="/card" className="underline">
+        Continue →
+      </Link>
+    </main>
+  );
+}
+"use client";
+import { motion } from "framer-motion";
+import { useState } from "react";
+
+export default function Envelope({ children }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative w-[400px] h-[300px]">
+      <motion.div
+        className="absolute w-full h-full bg-[#f8e8ee] rounded-2xl cursor-pointer"
+        animate={{ rotateX: open ? 180 : 0 }}
+        transition={{ duration: 1 }}
+        onClick={() => setOpen(!open)}
+      />
+      {open && (
+        <motion.div
+          initial={{ y: 100 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 1 }}
+          className="absolute w-full h-full bg-white rounded-2xl p-6"
+        >
+          {children}
+        </motion.div>
+      )}
+    </div>
+  );
+}
+"use client";
+import { useState, useEffect, useRef } from "react";
+import Envelope from "@/components/Envelope";
+import { exportPNG } from "@/lib/exportPNG";
+import Link from "next/link";
+
+export default function CardPage() {
+  const [text, setText] = useState("");
+  const ref = useRef();
+
+  useEffect(() => {
+    const saved = localStorage.getItem("cardText");
+    if (saved) setText(saved);
+  }, []);
+
+  const save = (v) => {
+    setText(v);
+    localStorage.setItem("cardText", v);
+  };
+
+  return (
+    <main className="flex flex-col items-center gap-8 p-10">
+      <h2 className="text-3xl">Write Your Letter</h2>
+
+      <div ref={ref}>
+        <Envelope>
+          <textarea
+            value={text}
+            onChange={(e) => save(e.target.value)}
+            className="w-full h-full outline-none"
+            placeholder="Write something beautiful..."
+          />
+        </Envelope>
+      </div>
+
+      <button
+        onClick={() => exportPNG(ref.current)}
+        className="px-6 py-2 bg-[#e8cfd4] rounded-xl"
+      >
+        Export PNG
+      </button>
+
+      <Link href="/music" className="underline">
+        Add Music →
+      </Link>
+    </main>
+  );
+}
+"use client";
+import { useState } from "react";
+
+export default function Gramophone() {
+  const [play, setPlay] = useState(false);
+
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <div className={`w-40 h-40 rounded-full bg-black ${play ? "animate-spin" : ""}`} />
+      <button
+        onClick={() => setPlay(!play)}
+        className="px-6 py-2 bg-[#e8cfd4] rounded-xl"
+      >
+        {play ? "Pause" : "Play"}
+      </button>
+    </div>
+  );
+}
+"use client";
+import { useState } from "react";
+import Gramophone from "@/components/Gramophone";
+import { detectPlatform } from "@/lib/musicDetect";
+
+export default function MusicPage() {
+  const [url, setUrl] = useState("");
+  const platform = detectPlatform(url);
+
+  return (
+    <main className="flex flex-col items-center gap-8 p-10">
+      <h2 className="text-3xl">Seal With Music</h2>
+
+      <input
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        placeholder="Paste YouTube or Spotify URL"
+        className="border p-2 rounded-xl w-80"
+      />
+
+      {platform === "youtube" && (
+        <iframe
+          width="300"
+          height="200"
+          src={url.replace("watch?v=", "embed/")}
+        />
+      )}
+
+      <Gramophone />
+    </main>
+  );
+}
+export function detectPlatform(url) {
+  if (url.includes("youtube")) return "youtube";
+  if (url.includes("spotify")) return "spotify";
+  return null;
+}
+import html2canvas from "html2canvas";
+
+export async function exportPNG(element) {
+  const canvas = await html2canvas(element, { scale: 2 });
+  const link = document.createElement("a");
+  link.download = "my-floral-letter.png";
+  link.href = canvas.toDataURL();
+  link.click();
+}
